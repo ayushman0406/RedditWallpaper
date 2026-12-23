@@ -55,14 +55,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItem = item
         coordinator.router.closePopover = { [weak self] in
-            self?.popover.performClose(nil)
+            self?.popover.close()
         }
     }
 
     // MARK: - Right-click menu
 
     private func showQuickMenu(from button: NSStatusBarButton) {
-        popover.performClose(nil)
+        popover.close()
         let menu = NSMenu()
         func add(_ title: String, _ symbol: String, _ action: Selector, enabled: Bool = true) {
             let item = NSMenuItem(title: title, action: enabled ? action : nil, keyEquivalent: "")
@@ -97,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openSettings() { coordinator.showSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
 
+    var isPopoverShown: Bool { popover.isShown }
     var popoverWindow: NSWindow? { popover.contentViewController?.view.window }
 
     @objc func togglePopover(_ sender: Any?) {
@@ -106,7 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         if popover.isShown {
-            popover.performClose(sender)
+            // performClose() is only a request, and is ignored while the app is inactive.
+            popover.close()
         } else {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()

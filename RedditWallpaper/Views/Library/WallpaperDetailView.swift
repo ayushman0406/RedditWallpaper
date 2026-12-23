@@ -122,7 +122,7 @@ struct WallpaperDetailView: View {
             Link("\(author)on \(wallpaper.source.displayName)", destination: page)
                 .font(.callout)
         } else {
-            Text("\(author)from \(wallpaper.source.displayName)")
+            Text(wallpaper.source == .originals ? "Drawn for this app" : "\(author)from \(wallpaper.source.displayName)")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }

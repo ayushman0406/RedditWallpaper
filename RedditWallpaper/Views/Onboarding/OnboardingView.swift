@@ -99,7 +99,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("What should we show?")
                     .font(.system(size: 28, weight: .bold, design: .rounded))
-                Text("Photos work right away. Live wallpapers are looping videos that play behind your desktop icons.")
+                Text("Both work right away. Live wallpapers are looping videos that play behind your desktop icons.")
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 14) {

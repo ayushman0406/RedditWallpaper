@@ -6,7 +6,7 @@ import WallpaperCore
 struct InterestPicker: View {
     @Environment(AppModel.self) var model
     @State var customText = ""
-    private let columns = [GridItem(.adaptive(minimum: 158), spacing: 10)]
+    private let columns = [GridItem(.adaptive(minimum: 186), spacing: 10)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

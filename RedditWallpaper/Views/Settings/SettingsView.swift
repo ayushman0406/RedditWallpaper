@@ -41,6 +41,7 @@ private struct InterestsSettings: View {
                 .foregroundStyle(.secondary)
             ScrollView { InterestPicker().padding(.vertical, 2) }
         }
+        .padding(16)
     }
 }
 
@@ -235,7 +236,7 @@ private struct GeneralSettings: View {
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
-                Text("Photos from Wallhaven, Reddit (via meme-api.com), Bing and Pexels belong to their creators. Each wallpaper links to its source.")
+                Text("Photos from Wallhaven, Reddit (via meme-api.com), Bing and Pexels, and Apple's aerial videos, belong to their creators. Each wallpaper links to its source.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

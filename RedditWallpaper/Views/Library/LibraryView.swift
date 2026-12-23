@@ -148,7 +148,8 @@ private struct LibraryContent: View {
             Text(collection.title)
         } icon: {
             SymbolImage(collection.symbol, fallback: "star.fill")
-                .foregroundStyle(collection.tint)
+                // On the blue selection a blue icon would vanish.
+                .foregroundStyle(selection == collection ? AnyShapeStyle(.primary) : AnyShapeStyle(collection.tint))
         }
         .tag(collection)
     }

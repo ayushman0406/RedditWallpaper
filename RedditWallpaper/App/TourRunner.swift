@@ -84,6 +84,7 @@ final class TourRunner {
             await capture(delegate?.popoverWindow, name)
             delegate?.togglePopover(nil)
             await pause(0.5)
+            check("popover closes", delegate?.isPopoverShown == false)
         }
 
         await desktop()
