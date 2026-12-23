@@ -79,12 +79,20 @@ final class TourRunner {
         ] {
             NSApp.appearance = NSAppearance(named: look)
             router.popoverKind = kind
+            // macOS dismisses the popover when another app takes over, so ask
+            // for the front first, as a real click would.
+            NSApp.activate(ignoringOtherApps: true)
+            await pause(0.6)
             delegate?.togglePopover(nil)
             await pause(Tour.isLive ? 12 : 2)
+            check("popover is open", delegate?.isPopoverShown == true)
             await capture(delegate?.popoverWindow, name)
+            coordinator.router.closePopover()
+            await pause(0.1)
+            // A click that dismissed the popover must not open it again.
             delegate?.togglePopover(nil)
-            await pause(0.5)
-            check("popover closes", delegate?.isPopoverShown == false)
+            await pause(0.6)
+            check("popover closes and stays closed", delegate?.isPopoverShown == false)
         }
 
         await desktop()

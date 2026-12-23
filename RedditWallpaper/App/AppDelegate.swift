@@ -3,11 +3,12 @@ import Foundation
 import SwiftUI
 import WallpaperCore
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let model = AppModel()
     private(set) lazy var coordinator = WindowCoordinator(model: model)
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
+    private var popoverClosedAt = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Read before anything else: the launch event is only current now.
@@ -41,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpStatusItem() {
         popover.behavior = .transient
+        popover.delegate = self
         popover.contentSize = NSSize(width: 360, height: 600)
         popover.contentViewController = NSHostingController(
             rootView: MenuBarView().environment(model).environment(coordinator.router))
@@ -107,11 +109,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         if popover.isShown {
-            // performClose() is only a request, and is ignored while the app is inactive.
             popover.close()
-        } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+        } else if Date().timeIntervalSince(popoverClosedAt) > 0.35 {
+            showPopover(from: button)
         }
+        // Otherwise this same click just dismissed it: pressing the icon counts
+        // as clicking outside, so opening here would bring it straight back.
+    }
+
+    func showPopover(from button: NSView) {
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        popoverClosedAt = Date()
     }
 }
