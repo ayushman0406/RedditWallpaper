@@ -50,7 +50,9 @@ extension LibraryCollection {
         switch self {
         case .interest(let interest): interest.tint
         case .forYou: .accentColor
-        case .today: .orange
+        case .originals: .purple
+        case .aerials: .teal
+        case .today: .yellow
         case .redditPicks: .orange
         case .favorites: .pink
         case .search: .accentColor

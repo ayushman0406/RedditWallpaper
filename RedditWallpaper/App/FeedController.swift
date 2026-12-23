@@ -19,6 +19,8 @@ final class FeedController {
 
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var seed = "w4llp4"
+    @ObservationIgnored private var loadedAt: Date?
+    @ObservationIgnored private var loadedKey: AnyHashable?
 
     init(model: AppModel) {
         self.model = model
@@ -37,6 +39,19 @@ final class FeedController {
         }
         let generation = pager.beginFirstPage()
         await fetch(page: 1, generation: generation)
+        while pager.generation == generation, pager.shouldKeepLooking, let next = pager.beginNextPage() {
+            await fetch(page: next, generation: generation)
+        }
+    }
+
+    /// Loads only when `key` changed or the batch is over half an hour old, so
+    /// reopening the popover shows what was there instead of a spinner.
+    func loadIfNeeded(key: AnyHashable, collection: LibraryCollection, kind: MediaKind, sort: SortOrder) async {
+        if key == loadedKey, hasLoaded, !items.isEmpty, let loadedAt, Date().timeIntervalSince(loadedAt) < 30 * 60 { return }
+        await load(collection: collection, kind: kind, sort: sort)
+        guard !Task.isCancelled else { return }
+        loadedKey = key
+        loadedAt = Date()
     }
 
     func reload() async {
@@ -54,13 +69,14 @@ final class FeedController {
     }
 
     private func fetch(page: Int, generation: Int) async {
-        guard let model, let request = collection.feedRequest(
+        guard let model, var request = collection.feedRequest(
             settings: model.settings, kind: kind, sort: sort, page: page,
             blocked: model.library.blockedIDs, seed: seed)
         else {
             pager.finish(FeedPage(items: [], errors: [], isExhausted: true), generation: generation)
             return
         }
+        if collection == .forYou { request.extras = model.library.localVideos }
         let result = await model.feedService().load(request)
         // A newer load started while this one was in flight: the pager drops it.
         pager.finish(result, generation: generation)

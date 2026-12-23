@@ -17,10 +17,8 @@ private struct LibraryContent: View {
     let model: AppModel
     @Bindable var router: AppRouter
     @State var feed: FeedController
-    @State var kind: MediaKind
     @State var sort: SortOrder = .top
     @State var searchText = ""
-    @State var detail: Wallpaper?
     @State var isImporting = false
     @State var isEditingInterests = false
 
@@ -28,7 +26,6 @@ private struct LibraryContent: View {
         self.model = model
         self.router = router
         _feed = State(initialValue: FeedController(model: model))
-        _kind = State(initialValue: model.settings.kindPreference == .live ? .video : .photo)
     }
 
     private var selection: LibraryCollection { router.librarySelection }
@@ -36,8 +33,8 @@ private struct LibraryContent: View {
     private var effectiveKind: MediaKind {
         switch selection {
         case .today, .redditPicks: .photo
-        case .myVideos: .video
-        default: kind
+        case .myVideos, .aerials: .video
+        default: router.libraryKind
         }
     }
 
@@ -57,7 +54,7 @@ private struct LibraryContent: View {
         ReloadKey(
             collection: selection, kind: effectiveKind, sort: sort,
             interests: model.settings.selectedInterestIDs, sources: model.settings.enabledSources,
-            hasKey: model.hasPexelsKey, localCount: model.library.localVideos.count,
+            hasKey: model.hasPexelsKey, localCount: selection == .myVideos ? model.library.localVideos.count : 0,
             favoriteCount: selection == .favorites ? model.library.favorites.count : 0,
             historyCount: selection == .history ? model.library.history.count : 0)
     }
@@ -67,7 +64,7 @@ private struct LibraryContent: View {
             sidebar
                 .navigationSplitViewColumnWidth(min: 200, ideal: 228, max: 300)
         } detail: {
-            WallpaperGrid(feed: feed, kind: effectiveKind, onOpen: { detail = $0 }, onImport: { isImporting = true })
+            WallpaperGrid(feed: feed, kind: effectiveKind, onOpen: { router.libraryDetail = $0 }, onImport: { isImporting = true })
                 .navigationTitle(selection.title)
                 .toolbar { toolbarContent }
         }
@@ -79,7 +76,7 @@ private struct LibraryContent: View {
         .task(id: reloadKey) {
             await feed.load(collection: selection, kind: effectiveKind, sort: sort)
         }
-        .sheet(item: $detail) { wallpaper in
+        .sheet(item: $router.libraryDetail) { wallpaper in
             WallpaperDetailView(wallpaper: wallpaper) { hidden in
                 feed.remove(id: hidden.id)
             }
@@ -109,6 +106,8 @@ private struct LibraryContent: View {
         List(selection: selectionBinding) {
             Section("Discover") {
                 row(.forYou)
+                if model.settings.enabledSources.contains(.originals) { row(.originals) }
+                if model.settings.enabledSources.contains(.apple) { row(.aerials) }
                 if model.settings.enabledSources.contains(.bing) { row(.today) }
                 if model.settings.enabledSources.contains(.reddit) { row(.redditPicks) }
             }
@@ -159,7 +158,7 @@ private struct LibraryContent: View {
     @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             if selection.supportsKindFilter {
-                Picker("Type", selection: $kind) {
+                Picker("Type", selection: $router.libraryKind) {
                     Label("Photos", systemImage: "photo").tag(MediaKind.photo)
                     Label("Live", systemImage: "play.rectangle").tag(MediaKind.video)
                 }

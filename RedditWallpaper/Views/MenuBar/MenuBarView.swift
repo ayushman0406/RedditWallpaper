@@ -5,25 +5,27 @@ import WallpaperCore
 /// The menu bar popover: a fresh mix from your interests, one click to set.
 struct MenuBarView: View {
     @Environment(AppModel.self) var model
+    @Environment(AppRouter.self) var router
 
     var body: some View {
-        MenuBarContent(model: model)
+        MenuBarContent(model: model, router: router)
     }
 }
 
 private struct MenuBarContent: View {
-    @Environment(AppRouter.self) var router
+    @Bindable var router: AppRouter
     let model: AppModel
     @State var feed: FeedController
-    @State var kind: MediaKind
     @State var interestID: String?
 
-    init(model: AppModel) {
+    init(model: AppModel, router: AppRouter) {
         self.model = model
+        self.router = router
         _feed = State(initialValue: FeedController(model: model))
-        _kind = State(initialValue: model.settings.kindPreference == .live ? .video : .photo)
         _interestID = State(initialValue: nil)
     }
+
+    private var kind: MediaKind { router.popoverKind }
 
     private var collection: LibraryCollection {
         if let interestID, let interest = model.settings.selectedInterests.first(where: { $0.id == interestID }) {
@@ -57,7 +59,7 @@ private struct MenuBarContent: View {
         }
         .frame(width: 360, height: 600)
         .task(id: reloadKey) {
-            await feed.load(collection: collection, kind: kind, sort: .random)
+            await feed.loadIfNeeded(key: reloadKey, collection: collection, kind: kind, sort: .random)
         }
     }
 
@@ -112,7 +114,7 @@ private struct MenuBarContent: View {
 
     private var controls: some View {
         VStack(spacing: 8) {
-            Picker("Type", selection: $kind) {
+            Picker("Type", selection: $router.popoverKind) {
                 Text("Photos").tag(MediaKind.photo)
                 Text("Live").tag(MediaKind.video)
             }
@@ -141,9 +143,7 @@ private struct MenuBarContent: View {
     }
 
     @ViewBuilder private var content: some View {
-        if kind == .video, !model.hasPexelsKey, model.library.localVideos.isEmpty {
-            LiveSetupPrompt()
-        } else if feed.items.isEmpty {
+        if feed.items.isEmpty {
             if feed.isLoading || !feed.hasLoaded {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -160,6 +160,7 @@ private struct MenuBarContent: View {
                     ForEach(feed.items.prefix(30)) { wallpaper in
                         PopoverCard(wallpaper: wallpaper) { feed.remove(id: wallpaper.id) }
                     }
+                    if kind == .video, !model.hasPexelsKey { MoreLiveHint() }
                 }
                 .padding(12)
             }
@@ -196,7 +197,7 @@ private struct PopoverCard: View {
     var body: some View {
         Color.clear
             .frame(height: 180)
-            .overlay { ThumbnailView(url: wallpaper.thumbnailURL) }
+            .overlay { WallpaperArtwork(wallpaper: wallpaper, isHovering: isHovering) }
             .overlay {
                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
             }
@@ -224,32 +225,6 @@ private struct PopoverCard: View {
             .onHover { isHovering = $0 }
             .animation(.easeOut(duration: 0.12), value: isHovering)
             .contextMenu { WallpaperMenuItems(wallpaper: wallpaper, onHide: onHide) }
-    }
-}
-
-/// Shown on the Live tab until there is something to play.
-private struct LiveSetupPrompt: View {
-    @Environment(AppRouter.self) var router
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "play.rectangle.on.rectangle")
-                .font(.system(size: 34, weight: .light))
-                .foregroundStyle(.secondary)
-            Text("Live wallpapers need a free Pexels key")
-                .font(.headline)
-            Text("Pexels has thousands of free videos of cars, surfing, football and more. Paste a key once and they show up here. You can also import your own videos.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            HStack {
-                Button("Add Pexels Key") { router.openSettings(.sources) }
-                    .buttonStyle(.borderedProminent)
-                Button("Import a Video") { router.openLibrary(.myVideos) }
-            }
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

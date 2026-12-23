@@ -39,6 +39,10 @@ struct WallpaperGrid: View {
                     }
                     if feed.isLoading {
                         ProgressView().frame(maxWidth: .infinity).padding()
+                    } else if !feed.errors.isEmpty, !feed.isExhausted {
+                        Button("Load More") { Task { await feed.loadMore() } }.frame(maxWidth: .infinity).padding()
+                    } else if kind == .video, feed.collection.supportsKindFilter, !model.hasPexelsKey, feed.collection != .originals {
+                        MoreLiveHint().padding(.top, 6)
                     }
                 }
                 .padding(18)
@@ -49,11 +53,11 @@ struct WallpaperGrid: View {
     @ViewBuilder private var emptyState: some View {
         if feed.isLoading || !feed.hasLoaded {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if kind == .video, feed.collection.isRemote, !model.hasPexelsKey {
+        } else if kind == .video, feed.collection.supportsKindFilter, !model.hasPexelsKey {
             EmptyStateView(
                 symbol: "play.rectangle.on.rectangle",
-                title: "Live wallpapers come from Pexels",
-                message: "Add a free Pexels key to see videos for your interests, or import your own videos in My Videos.",
+                title: "No live wallpapers for this yet",
+                message: "Add a free Pexels key to search thousands of videos, or import your own.",
                 primary: ("Add Pexels Key", { router.openSettings(.sources) }),
                 secondary: ("Open My Videos", { router.librarySelection = .myVideos }))
         } else {
@@ -117,5 +121,23 @@ struct EmptyStateView: View {
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// A quiet pointer to more live wallpapers, shown after the ones that need no setup.
+struct MoreLiveHint: View {
+    @Environment(AppRouter.self) var router
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "plus.rectangle.on.rectangle").foregroundStyle(.secondary)
+            Text("A free Pexels key adds thousands more videos for your interests.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Add Key") { router.openSettings(.sources) }.controlSize(.small)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.05)))
     }
 }

@@ -1,6 +1,4 @@
 import AppKit
-import AVFoundation
-import AVKit
 import SwiftUI
 import WallpaperCore
 
@@ -9,6 +7,7 @@ struct WallpaperDetailView: View {
     @Environment(AppModel.self) var model
     @Environment(\.dismiss) var dismiss
     let wallpaper: Wallpaper
+    @State var fullPhoto: URL?
     var onHide: (Wallpaper) -> Void = { _ in }
 
     var body: some View {
@@ -75,7 +74,7 @@ struct WallpaperDetailView: View {
                                 Label("Source", systemImage: "safari")
                             }
                         }
-                        if wallpaper.source != .local {
+                        if wallpaper.source != .local, wallpaper.source != .originals {
                             Button {
                                 model.hide(wallpaper)
                                 onHide(wallpaper)
@@ -108,9 +107,12 @@ struct WallpaperDetailView: View {
 
     @ViewBuilder private var preview: some View {
         if wallpaper.kind == .video {
-            VideoPreview(url: wallpaper.mediaURL)
+            ThumbnailView(url: wallpaper.thumbnailURL, maxPixel: 1600)
+                .overlay { LoopingVideoView(url: wallpaper.previewURL ?? wallpaper.mediaURL) }
         } else {
-            ThumbnailView(url: wallpaper.mediaURL, placeholder: wallpaper.thumbnailURL)
+            ThumbnailView(url: fullPhoto ?? wallpaper.thumbnailURL, placeholder: wallpaper.thumbnailURL, maxPixel: 1600)
+                // The same file is used when you set it, so nothing downloads twice.
+                .task { fullPhoto = await model.previewFile(for: wallpaper) }
         }
     }
 
@@ -143,35 +145,5 @@ struct WallpaperDetailView: View {
         }
         .font(.callout)
         .foregroundStyle(.secondary)
-    }
-}
-
-/// A muted, looping preview of a video wallpaper.
-private struct VideoPreview: View {
-    let url: URL
-    @State var looper = PreviewLooper()
-
-    var body: some View {
-        VideoPlayer(player: looper.player)
-            .onAppear { looper.start(url) }
-            .onDisappear { looper.stop() }
-    }
-}
-
-private final class PreviewLooper {
-    let player = AVQueuePlayer()
-    private var looper: AVPlayerLooper?
-
-    func start(_ url: URL) {
-        player.isMuted = true
-        looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
-        player.play()
-    }
-
-    func stop() {
-        player.pause()
-        looper?.disableLooping()
-        looper = nil
-        player.removeAllItems()
     }
 }

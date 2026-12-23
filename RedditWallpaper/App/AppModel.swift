@@ -6,6 +6,9 @@ import WallpaperCore
 /// The app's state and actions, shared by the popover and every window.
 @Observable
 final class AppModel {
+    /// The running app's model, for Shortcuts actions.
+    private(set) static weak var current: AppModel?
+
     var settings: AppSettings {
         didSet { settingsChanged(from: oldValue) }
     }
@@ -31,19 +34,24 @@ final class AppModel {
     @ObservationIgnored private let photoCache: DownloadCache
     @ObservationIgnored private let videoCache: DownloadCache
     @ObservationIgnored let localVideoDirectory: URL
+    @ObservationIgnored let originals = OriginalsCatalog(directory: AppFolders.originals)
     @ObservationIgnored private let client = URLSessionHTTPClient()
     @ObservationIgnored private var autoChanger: AutoChanger? = nil
 
     init() {
-        let root = DownloadCache.appSupportRoot
-        let settingsStore = SettingsStore()
+        let root = AppFolders.root
+        let settingsStore = SettingsStore(defaults: AppFolders.defaults)
         let libraryStore = LibraryFileStore(fileURL: root.appendingPathComponent("library.json"))
         let applier = WallpaperApplier()
         self.settingsStore = settingsStore
         self.libraryStore = libraryStore
         self.applier = applier
-        settings = settingsStore.load()
-        library = libraryStore.load()
+        var settings = settingsStore.load()
+        var library = libraryStore.load()
+        library.refreshOriginals(originals)
+        settings.activeLiveWallpaper = settings.activeLiveWallpaper.map(originals.refreshed)
+        self.settings = settings
+        self.library = library
         photoCache = DownloadCache(directory: root.appendingPathComponent("Cache/Photos", isDirectory: true))
         videoCache = DownloadCache(directory: root.appendingPathComponent("Cache/Videos", isDirectory: true))
         localVideoDirectory = root.appendingPathComponent("My Videos", isDirectory: true)
@@ -54,6 +62,7 @@ final class AppModel {
         video.onStateChange = { [weak self] in
             self?.isLivePlaying = self?.video.isPlaying ?? false
         }
+        Self.current = self
     }
 
     /// Called once the app has finished launching.
@@ -86,8 +95,9 @@ final class AppModel {
                 WallhavenSource(),
                 PexelsSource(apiKey: pexelsKey, maxVideoWidth: settings.videoQuality.rawValue),
                 BingDailySource(),
+                AppleAerialsSource(maxVideoWidth: settings.videoQuality.rawValue),
             ],
-            client: client)
+            client: client, bundled: originals.wallpapers)
     }
 
     func localItems(for collection: LibraryCollection) -> [Wallpaper] {
@@ -104,8 +114,9 @@ final class AppModel {
     func isBusy(_ wallpaper: Wallpaper) -> Bool { busyID == wallpaper.id }
     func isActive(_ wallpaper: Wallpaper) -> Bool { activeWallpaper?.id == wallpaper.id }
 
-    func apply(_ wallpaper: Wallpaper) async {
-        guard busyID == nil else { return }
+    @discardableResult
+    func apply(_ wallpaper: Wallpaper) async -> Bool {
+        guard busyID == nil else { return false }
         busyID = wallpaper.id
         downloadProgress = nil
         lastError = nil
@@ -134,17 +145,17 @@ final class AppModel {
             }
             activeWallpaper = wallpaper
             library.recordApplied(wallpaper)
+            return true
         } catch {
             lastError = "Couldn't set “\(wallpaper.title)”: \(error.localizedDescription)"
+            return false
         }
     }
 
     /// Picks something new from the user's interests and applies it.
-    func applyRandom(kind: MediaKind) async {
-        if kind == .video, !hasPexelsKey, library.localVideos.isEmpty {
-            lastError = "Add a free Pexels key in Settings → Sources to get live wallpapers."
-            return
-        }
+    /// Returns what it set, or nil when nothing was found.
+    @discardableResult
+    func applyRandom(kind: MediaKind) async -> Wallpaper? {
         let interests = settings.selectedInterests
         var request = FeedRequest(
             scopes: interests.isEmpty ? [.general] : interests.map { .interest($0) },
@@ -152,14 +163,41 @@ final class AppModel {
         request.enabledSources = settings.enabledSources
         request.excludedIDs = library.blockedIDs.union(library.history.prefix(30).map(\.id))
         request.seed = String(UUID().uuidString.prefix(8))
-        let page = await feedService().load(request)
+        // Page 1 also carries the originals and imported videos.
+        request.extras = library.localVideos
+        var page = await feedService().load(request)
+        if page.items.isEmpty, request.page != 1 {
+            request.page = 1
+            page = await feedService().load(request)
+        }
         var candidates = page.items
-        if kind == .video { candidates += library.localVideos }
+        if candidates.isEmpty {
+            // Everything on offer was used recently: repeat rather than fail.
+            request.excludedIDs = library.blockedIDs
+            request.page = 1
+            candidates = await feedService().load(request).items.filter { $0.id != activeWallpaper?.id }
+        }
         guard let pick = candidates.randomElement() else {
             lastError = page.errors.first?.message ?? "Nothing new found for your interests right now."
-            return
+            return nil
         }
-        await apply(pick)
+        return await apply(pick) ? pick : nil
+    }
+
+    /// The next favorite after the current wallpaper, in a random order.
+    @discardableResult
+    func applyRandomFavorite(kind: MediaKind) async -> Wallpaper? {
+        let favorites = library.favorites.filter { $0.kind == kind }
+        guard let pick = favorites.filter({ $0.id != activeWallpaper?.id }).randomElement() ?? favorites.first else {
+            lastError = kind == .video ? "You have no favorite live wallpapers yet." : "You have no favorite photos yet."
+            return nil
+        }
+        return await apply(pick) ? pick : nil
+    }
+
+    /// The full photo for a large preview. "Set" then reuses the same file.
+    func previewFile(for wallpaper: Wallpaper) async -> URL? {
+        try? await photoCache.localFile(for: wallpaper)
     }
 
     func stopLiveWallpaper() {
@@ -255,6 +293,7 @@ final class AppModel {
         if activeWallpaper?.id == wallpaper.id { stopLiveWallpaper() }
         try? FileManager.default.removeItem(at: wallpaper.mediaURL)
         try? FileManager.default.removeItem(at: wallpaper.thumbnailURL)
+        try? FileManager.default.removeItem(at: VideoWallpaperController.posterURL(for: wallpaper.mediaURL))
         library.removeLocalVideo(id: wallpaper.id)
     }
 
@@ -265,7 +304,8 @@ final class AppModel {
         let destination = localVideoDirectory.appendingPathComponent(id).appendingPathExtension(ext)
         let poster = localVideoDirectory.appendingPathComponent(id).appendingPathExtension("jpg")
         do {
-            try FileManager.default.copyItem(at: url, to: destination)
+            // Off the main thread: these files can be several gigabytes.
+            try await Task.detached { try FileManager.default.copyItem(at: url, to: destination) }.value
             try await VideoFrames.writeFrame(of: destination, to: poster)
             let info = await VideoFrames.info(of: destination)
             let wallpaper = Wallpaper(
@@ -325,7 +365,11 @@ final class AppModel {
     }
 
     private func autoChange() async {
-        await applyRandom(kind: settings.autoChangeKind)
+        if settings.autoChangeFromFavorites {
+            await applyRandomFavorite(kind: settings.autoChangeKind)
+        } else {
+            await applyRandom(kind: settings.autoChangeKind)
+        }
         settings.lastAutoChange = Date()
     }
 }

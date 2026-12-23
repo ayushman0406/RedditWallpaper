@@ -16,6 +16,13 @@ struct RedditWallpaperApp: App {
                 Button("Settings…") { appDelegate.coordinator.showSettings() }
                     .keyboardShortcut(",", modifiers: .command)
             }
+            // ⌘Q closing the whole app would also stop the live wallpaper.
+            CommandGroup(replacing: .appTermination) {
+                Button("Close to Menu Bar") { appDelegate.coordinator.closeAllWindows() }
+                    .keyboardShortcut("q", modifiers: .command)
+                Button("Quit RedditWallpaper") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q", modifiers: [.command, .option])
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Wallpaper Library") { appDelegate.coordinator.showLibrary() }
                     .keyboardShortcut("l", modifiers: [.command, .shift])

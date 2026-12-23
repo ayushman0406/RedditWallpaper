@@ -36,7 +36,14 @@ enum SettingsTab: String, CaseIterable, Hashable, Identifiable {
 @Observable
 final class AppRouter {
     var librarySelection: LibraryCollection = .forYou
+    /// Photos or Live, in the Library and the popover.
+    var libraryKind: MediaKind = .photo
+    var popoverKind: MediaKind = .photo
+    /// The wallpaper open in the Library's detail sheet.
+    var libraryDetail: Wallpaper? = nil
     var settingsTab: SettingsTab = .interests
+    /// Jumps onboarding to a step by name (used by the screenshot tour).
+    var onboardingStep: String? = nil
 
     @ObservationIgnored var openLibrary: (LibraryCollection?) -> Void = { _ in }
     @ObservationIgnored var openSettings: (SettingsTab?) -> Void = { _ in }
@@ -58,6 +65,8 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
     init(model: AppModel) {
         self.model = model
         super.init()
+        router.libraryKind = model.settings.kindPreference == .live ? .video : .photo
+        router.popoverKind = router.libraryKind
         router.openLibrary = { [weak self] collection in self?.showLibrary(collection: collection) }
         router.openSettings = { [weak self] tab in self?.showSettings(tab: tab) }
         router.openOnboarding = { [weak self] in self?.showOnboarding() }
@@ -100,8 +109,23 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
 
     private func finishOnboarding() {
         model.completeOnboarding()
+        router.libraryKind = model.settings.kindPreference == .live ? .video : .photo
+        router.popoverKind = router.libraryKind
         onboardingWindow?.close()
         showLibrary(collection: .forYou)
+    }
+
+    /// ⌘Q: back to the menu bar, with the wallpaper still running.
+    func closeAllWindows() {
+        for window in [libraryWindow, settingsWindow, onboardingWindow] { window?.close() }
+    }
+
+    func window(for name: String) -> NSWindow? {
+        switch name {
+        case "library": libraryWindow
+        case "settings": settingsWindow
+        default: onboardingWindow
+        }
     }
 
     // MARK: - NSWindowDelegate

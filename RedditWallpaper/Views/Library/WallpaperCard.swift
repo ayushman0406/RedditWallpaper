@@ -12,7 +12,7 @@ struct WallpaperCard: View {
     var body: some View {
         Color.clear
             .aspectRatio(16.0 / 10.0, contentMode: .fit)
-            .overlay { ThumbnailView(url: wallpaper.thumbnailURL) }
+            .overlay { WallpaperArtwork(wallpaper: wallpaper, isHovering: isHovering) }
             .overlay {
                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
                     .opacity(isHovering || model.isBusy(wallpaper) ? 1 : 0.75)
@@ -49,7 +49,8 @@ struct WallpaperCard: View {
             .contextMenu { WallpaperMenuItems(wallpaper: wallpaper, onHide: onHide) }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(wallpaper.title)
+            .accessibilityLabel("\(wallpaper.title), \(wallpaper.kind == .video ? "live wallpaper" : "photo") from \(wallpaper.source.displayName)")
+            .accessibilityAction(named: "Set as Wallpaper") { Task { await model.apply(wallpaper) } }
     }
 }
 

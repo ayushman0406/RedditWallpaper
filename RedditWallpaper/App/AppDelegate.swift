@@ -15,6 +15,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         model.start()
         setUpStatusItem()
+        #if DEBUG
+        if let directory = Tour.directory {
+            Task { await TourRunner(model: model, coordinator: coordinator, delegate: self, output: directory).run() }
+            return
+        }
+        #endif
 
         if !model.settings.hasCompletedOnboarding {
             coordinator.showOnboarding()
@@ -44,6 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.image = NSImage(systemSymbolName: "photo.on.rectangle.angled", accessibilityDescription: "Wallpapers")
             button.action = #selector(togglePopover(_:))
             button.target = self
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.toolTip = "Wallpapers (right-click for quick actions)"
         }
         statusItem = item
         coordinator.router.closePopover = { [weak self] in
@@ -51,8 +59,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func togglePopover(_ sender: Any?) {
+    // MARK: - Right-click menu
+
+    private func showQuickMenu(from button: NSStatusBarButton) {
+        popover.performClose(nil)
+        let menu = NSMenu()
+        func add(_ title: String, _ symbol: String, _ action: Selector, enabled: Bool = true) {
+            let item = NSMenuItem(title: title, action: enabled ? action : nil, keyEquivalent: "")
+            item.target = self
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            menu.addItem(item)
+        }
+        let idle = model.busyID == nil
+        add("Next Photo", "photo", #selector(nextPhoto), enabled: idle)
+        add("Next Live Wallpaper", "play.rectangle", #selector(nextLive), enabled: idle)
+        if model.settings.activeLiveWallpaper != nil {
+            add(model.video.isUserPaused ? "Play Live Wallpaper" : "Pause Live Wallpaper",
+                model.video.isUserPaused ? "play.fill" : "pause.fill", #selector(togglePause))
+        }
+        if let active = model.activeWallpaper {
+            add(model.isFavorite(active) ? "Remove from Favorites" : "Add to Favorites",
+                model.isFavorite(active) ? "heart.slash" : "heart", #selector(toggleFavorite))
+        }
+        menu.addItem(.separator())
+        add("Wallpaper Library", "square.grid.2x2", #selector(openLibrary))
+        add("Settings…", "gearshape", #selector(openSettings))
+        menu.addItem(.separator())
+        add("Quit RedditWallpaper", "power", #selector(quit))
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 6), in: button)
+    }
+
+    @objc private func nextPhoto() { Task { await model.applyRandom(kind: .photo) } }
+    @objc private func nextLive() { Task { await model.applyRandom(kind: .video) } }
+    @objc private func togglePause() { model.toggleLivePause() }
+    @objc private func toggleFavorite() { if let active = model.activeWallpaper { model.toggleFavorite(active) } }
+    @objc private func openLibrary() { coordinator.showLibrary() }
+    @objc private func openSettings() { coordinator.showSettings() }
+    @objc private func quit() { NSApp.terminate(nil) }
+
+    var popoverWindow: NSWindow? { popover.contentViewController?.view.window }
+
+    @objc func togglePopover(_ sender: Any?) {
         guard let button = statusItem?.button else { return }
+        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
+            showQuickMenu(from: button)
+            return
+        }
         if popover.isShown {
             popover.performClose(sender)
         } else {

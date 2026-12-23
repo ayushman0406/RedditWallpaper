@@ -7,12 +7,11 @@ struct OnboardingView: View {
     @Environment(AppModel.self) var model
     @Environment(AppRouter.self) var router
     @State var step: Step = .welcome
-    @State var heroURL: URL?
     @State var wantsPhotos = true
-    @State var wantsLive = false
+    @State var wantsLive = true
     @State var pexelsKey = ""
 
-    enum Step { case welcome, interests, types }
+    enum Step: String { case welcome, interests, types, first }
 
     var body: some View {
         Group {
@@ -20,10 +19,14 @@ struct OnboardingView: View {
             case .welcome: welcome
             case .interests: interests
             case .types: types
+            case .first: first
             }
         }
         .frame(width: 760, height: 640)
-        .task { await loadHero() }
+        .onAppear { if let requested = router.onboardingStep.flatMap(Step.init(rawValue:)) { step = requested } }
+        .onChange(of: router.onboardingStep) { _, requested in
+            if let requested = requested.flatMap(Step.init(rawValue:)) { step = requested }
+        }
     }
 
     // MARK: - Welcome
@@ -31,8 +34,9 @@ struct OnboardingView: View {
     private var welcome: some View {
         ZStack(alignment: .bottomLeading) {
             Group {
-                if let heroURL {
-                    ThumbnailView(url: heroURL)
+                if let hero = model.originals.wallpapers.first {
+                    ThumbnailView(url: hero.thumbnailURL, maxPixel: 1600)
+                        .overlay { LoopingVideoView(url: hero.mediaURL) }
                 } else {
                     LinearGradient(colors: [.indigo, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing)
                 }
@@ -104,11 +108,11 @@ struct OnboardingView: View {
                     detail: "From Wallhaven, Reddit and Bing. No setup.", isOn: $wantsPhotos)
                 TypeCard(
                     symbol: "play.rectangle.on.rectangle", title: "Live wallpapers",
-                    detail: "Videos from Pexels, plus your own files.", isOn: $wantsLive)
+                    detail: "Ready to use: originals and Apple's 4K aerials.", isOn: $wantsLive)
             }
             if wantsLive {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Pexels API key").font(.headline)
+                    Text("Want thousands more? Add a Pexels key (optional)").font(.headline)
                     Text("Free and instant: sign in at Pexels, open the API page and copy your key. You can also add it later in Settings → Sources.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -125,7 +129,7 @@ struct OnboardingView: View {
             HStack {
                 Button("Back") { step = .interests }
                 Spacer()
-                Button("Start Browsing", action: finish)
+                Button("Continue") { saveTypes(); step = .first }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!wantsPhotos && !wantsLive)
@@ -134,7 +138,43 @@ struct OnboardingView: View {
         .padding(32)
     }
 
-    private func finish() {
+    // MARK: - First wallpaper
+
+    /// Originals for the chosen interests first, so the desktop changes in one click.
+    private var starters: [Wallpaper] {
+        let all = model.originals.wallpapers.filter { $0.kind == (wantsLive ? .video : .photo) }
+        let picked = Set(model.settings.selectedInterestIDs)
+        let matching = all.filter { !picked.isDisjoint(with: $0.interestIDs) }
+        return Array((matching + all.filter { !matching.contains($0) }).prefix(6))
+    }
+
+    private var first: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Pick your first wallpaper")
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                Text(wantsLive ? "Click one and it starts moving on your desktop." : "Click one to put it on your desktop.")
+                    .foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+                ForEach(starters) { StarterCard(wallpaper: $0) }
+            }
+            if let message = model.lastError {
+                NoticeBanner(message: message, dismiss: { model.lastError = nil })
+            }
+            Spacer(minLength: 0)
+            HStack {
+                Button("Back") { step = .types }
+                Spacer()
+                Button(model.activeWallpaper == nil ? "Skip and Browse" : "Browse More") { router.finishOnboarding() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(32)
+    }
+
+    private func saveTypes() {
         model.settings.kindPreference = switch (wantsPhotos, wantsLive) {
         case (true, true): .both
         case (false, true): .live
@@ -143,19 +183,41 @@ struct OnboardingView: View {
         if !pexelsKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             model.setPexelsKey(pexelsKey)
         }
-        router.finishOnboarding()
     }
+}
 
-    /// Today's Bing photo as the welcome backdrop; a gradient if offline.
-    private func loadHero() async {
-        guard heroURL == nil,
-              let request = LibraryCollection.today.feedRequest(
-                settings: model.settings, kind: .photo, sort: .top, page: 1, blocked: [], seed: "welcome")
-        else { return }
-        let page = await model.feedService().load(request)
-        if let first = page.items.first {
-            withAnimation(.easeInOut(duration: 0.6)) { heroURL = first.mediaURL }
+private struct StarterCard: View {
+    @Environment(AppModel.self) var model
+    let wallpaper: Wallpaper
+    @State var isHovering = false
+
+    var body: some View {
+        let isActive = model.isActive(wallpaper)
+        Button {
+            Task { await model.apply(wallpaper) }
+        } label: {
+            Color.clear
+                .aspectRatio(16.0 / 10.0, contentMode: .fit)
+                .overlay { WallpaperArtwork(wallpaper: wallpaper, isHovering: isHovering) }
+                .overlay(alignment: .bottomLeading) {
+                    Label(wallpaper.title, systemImage: isActive ? "checkmark.circle.fill" : "play.fill")
+                        .labelStyle(.titleAndIcon)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(10)
+                        .shadow(color: .black.opacity(0.6), radius: 4, y: 1)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(isActive ? Color.accentColor : Color.clear, lineWidth: 3)
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
+        .buttonStyle(.plain)
+        .disabled(model.busyID != nil)
+        .onHover { isHovering = $0 }
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }
 

@@ -33,6 +33,7 @@ final class LockScreenService {
     private let wallpaperRoot: URL
     private let backupDirectory: URL
     private var monitor: Timer?
+    private let titleKey = "LockScreenVideoTitle"
 
     init(appSupportRoot: URL) {
         wallpaperRoot = fileManager.homeDirectoryForCurrentUser
@@ -76,6 +77,7 @@ final class LockScreenService {
         try fileManager.moveItem(at: temporary, to: movieURL)
         try await VideoFrames.writeFrame(of: movieURL, to: previewURL)
 
+        AppFolders.defaults.set(title, forKey: titleKey)
         try register(title: title)
         try writeIdle()
         restartWallpaperAgent()
@@ -135,7 +137,7 @@ final class LockScreenService {
               !WallpaperStoreEditor.idleMatches(
                 in: store, provider: WallpaperStoreEditor.aerialsProvider, configuration: configuration)
         else { return }
-        try? register(title: "RedditWallpaper live wallpaper")
+        try? register(title: AppFolders.defaults.string(forKey: titleKey) ?? "RedditWallpaper live wallpaper")
         try? writeIdle()
         restartWallpaperAgent()
     }

@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -43,3 +44,31 @@ jobs:
           grep -E "(error|warning): " build.log | sort -u | head -200
           tail -n 3 build.log
           exit $status
+
+      # Launches the real app and photographs every screen.
+      - name: Tour the app
+        run: |
+          APP=build/Build/Products/Debug/RedditWallpaper.app
+          codesign --force --deep --sign - "$APP"
+          run() { perl -e 'alarm 420; exec @ARGV' "$APP/Contents/MacOS/RedditWallpaper" "$@" 2>&1 | grep -a TOUR; }
+          run -tour "$PWD/tour"
+          run -tour "$PWD/tour-live" -tour-live
+          for d in tour tour-live; do rm -rf $d/AppData; ls -la $d; done
+
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: tour
+          path: |
+            tour/*.png
+            tour-live/*.png
+
+      - name: Package the app
+        if: success() || failure()
+        run: scripts/package.sh
+
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: RedditWallpaper-dmg
+          path: dist/RedditWallpaper.dmg

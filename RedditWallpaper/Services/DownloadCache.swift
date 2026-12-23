@@ -7,17 +7,12 @@ import WallpaperCore
 final class DownloadCache {
     let directory: URL
     private let session: URLSession
+    private var downloads: [URL: Task<URL, any Error>] = [:]
 
     init(directory: URL, session: URLSession = .shared) {
         self.directory = directory
         self.session = session
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    }
-
-    static var appSupportRoot: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("RedditWallpaper", isDirectory: true)
     }
 
     func fileURL(for wallpaper: Wallpaper) -> URL {
@@ -35,6 +30,15 @@ final class DownloadCache {
         if wallpaper.mediaURL.isFileURL { return wallpaper.mediaURL }
         let destination = fileURL(for: wallpaper)
         if FileManager.default.fileExists(atPath: destination.path) { return destination }
+        // The preview and "Set" can ask for the same file; download it once.
+        if let running = downloads[destination] { return try await running.value }
+        let task = Task { try await self.download(wallpaper, to: destination, progress: progress) }
+        downloads[destination] = task
+        defer { downloads[destination] = nil }
+        return try await task.value
+    }
+
+    private func download(_ wallpaper: Wallpaper, to destination: URL, progress: ((Double) -> Void)?) async throws -> URL {
 
         var request = URLRequest(url: wallpaper.mediaURL)
         request.setValue("RedditWallpaper/2.0 (macOS)", forHTTPHeaderField: "User-Agent")

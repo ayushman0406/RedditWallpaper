@@ -7,6 +7,8 @@ typealias SortOrder = WallpaperCore.SortOrder
 /// A place in the Library sidebar (and the popover's chips).
 enum LibraryCollection: Hashable, Identifiable {
     case forYou
+    case originals
+    case aerials
     case today
     case redditPicks
     case interest(Interest)
@@ -18,6 +20,8 @@ enum LibraryCollection: Hashable, Identifiable {
     var id: String {
         switch self {
         case .forYou: "forYou"
+        case .originals: "originals"
+        case .aerials: "aerials"
         case .today: "today"
         case .redditPicks: "redditPicks"
         case .interest(let interest): "interest:\(interest.id)"
@@ -31,6 +35,8 @@ enum LibraryCollection: Hashable, Identifiable {
     var title: String {
         switch self {
         case .forYou: "For You"
+        case .originals: "Originals"
+        case .aerials: "Apple Aerials"
         case .today: "Today on Bing"
         case .redditPicks: "Reddit Picks"
         case .interest(let interest): interest.name
@@ -44,6 +50,8 @@ enum LibraryCollection: Hashable, Identifiable {
     var symbol: String {
         switch self {
         case .forYou: "sparkles"
+        case .originals: "wand.and.stars"
+        case .aerials: "airplane"
         case .today: "sun.max.fill"
         case .redditPicks: "flame.fill"
         case .interest(let interest): interest.symbol
@@ -65,7 +73,7 @@ enum LibraryCollection: Hashable, Identifiable {
     /// Whether the Photos / Live switch applies here.
     var supportsKindFilter: Bool {
         switch self {
-        case .forYou, .interest, .search: true
+        case .forYou, .interest, .search, .originals: true
         default: false
         }
     }
@@ -94,6 +102,12 @@ enum LibraryCollection: Hashable, Identifiable {
         case .search(let text):
             request = FeedRequest(scopes: [.search(text)], kind: kind, sort: sort, page: page)
             request.enabledSources = settings.enabledSources
+        case .originals:
+            request = FeedRequest(scopes: [.general], kind: kind, sort: .top, page: page)
+            request.enabledSources = [.originals]
+        case .aerials:
+            request = FeedRequest(scopes: [.general], kind: .video, sort: .top, page: page)
+            request.enabledSources = [.apple]
         case .today:
             request = FeedRequest(scopes: [.general], kind: .photo, sort: .top, page: page)
             request.enabledSources = [.bing]

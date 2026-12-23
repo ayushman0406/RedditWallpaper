@@ -5,3 +5,9 @@ DerivedData/
 build/
 *.xcuserstate
 .superpowers/
+dist/
+build-release/
+tour/
+tour-live/
+node_modules/
+*.log
