@@ -21,7 +21,7 @@
 * { box-sizing: border-box; margin: 0; }
 html { scroll-behavior: smooth; }
 body { background: var(--night); color: var(--sand); font: 400 18px/1.6 "Familjen Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-img, video { display: block; max-width: 100%; }
+img, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
 h1, h2, h3 { line-height: 1.04; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
 p { max-width: 62ch; text-wrap: pretty; }
@@ -76,7 +76,7 @@ code { font: 0.92em ui-monospace, Menlo, monospace; }
 footer { padding: 40px var(--gutter) 56px; font-size: 15px; display: grid; gap: 8px; opacity: .85; }
 
 @media (max-width: 820px) {
-  .menubar .nav { display: none; }
+  .menubar .nav, #clock { display: none; }
   .menu { grid-template-columns: 1fr; } .menu img { max-width: 360px; }
   .desktop::after { background: linear-gradient(0deg, rgba(23,9,58,.86), rgba(23,9,58,.25) 85%); }
   .pitch { align-self: end; padding-bottom: 28px; }
