@@ -19,10 +19,25 @@ public struct LibraryState: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        favorites = ((try? container.decodeIfPresent([Wallpaper].self, forKey: .favorites)) ?? nil) ?? []
-        history = ((try? container.decodeIfPresent([Wallpaper].self, forKey: .history)) ?? nil) ?? []
-        localVideos = ((try? container.decodeIfPresent([Wallpaper].self, forKey: .localVideos)) ?? nil) ?? []
+        // One unreadable entry must not lose the rest of the list.
+        func list(_ key: CodingKeys) -> [Wallpaper] {
+            ((try? container.decodeIfPresent([Lossy].self, forKey: key)) ?? nil)?.compactMap(\.value) ?? []
+        }
+        favorites = list(.favorites)
+        history = list(.history)
+        localVideos = list(.localVideos)
         blockedIDs = ((try? container.decodeIfPresent(Set<String>.self, forKey: .blockedIDs)) ?? nil) ?? []
+    }
+
+    private struct Lossy: Decodable {
+        let value: Wallpaper?
+        init(from decoder: Decoder) throws { value = try? Wallpaper(from: decoder) }
+    }
+
+    /// Points saved originals at this copy of the app.
+    public mutating func refreshOriginals(_ catalog: OriginalsCatalog) {
+        favorites = favorites.map(catalog.refreshed)
+        history = history.map(catalog.refreshed)
     }
 
     public func isFavorite(_ id: String) -> Bool {

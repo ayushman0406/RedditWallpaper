@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     name: build-and-test
@@ -13,36 +17,29 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Toolchain
-        run: |
-          xcodebuild -version
-          swift --version
-
       - name: Test WallpaperCore
         run: |
           set +e
           swift test --package-path Packages/WallpaperCore > core-tests.log 2>&1
           status=$?
-          echo "::group::Failures and errors"
           grep -nE "error:|✘|failed|Fatal" core-tests.log | head -200
-          echo "::endgroup::"
-          tail -n 60 core-tests.log
+          tail -n 5 core-tests.log
           exit $status
+
+      # Informational: a website being down shouldn't fail a code change.
+      - name: Check the online sources
+        if: success() || failure()
+        continue-on-error: true
+        run: swift run --package-path Packages/WallpaperCore source-check --aerials 2>&1 | grep -v "^\[" | tail -n 120
 
       # Runs even when the tests fail, so one run reports both results.
       - name: Build app
         if: success() || failure()
         run: |
           set +e
-          xcodebuild -project RedditWallpaper.xcodeproj \
-            -scheme RedditWallpaper \
-            -configuration Debug \
-            -destination 'platform=macOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            build > build.log 2>&1
+          xcodebuild -project RedditWallpaper.xcodeproj -scheme RedditWallpaper -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
           status=$?
-          echo "::group::Errors and warnings"
           grep -E "(error|warning): " build.log | sort -u | head -200
-          echo "::endgroup::"
-          tail -n 30 build.log
+          tail -n 3 build.log
           exit $status

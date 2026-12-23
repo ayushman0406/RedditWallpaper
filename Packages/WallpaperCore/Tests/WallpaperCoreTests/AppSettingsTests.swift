@@ -8,7 +8,7 @@ import Testing
         #expect(settings == AppSettings())
         #expect(!settings.hasCompletedOnboarding)
         #expect(settings.kindPreference == .both)
-        #expect(settings.enabledSources == [.reddit, .wallhaven, .pexels, .bing])
+        #expect(settings.enabledSources == [.reddit, .wallhaven, .pexels, .bing, .apple, .originals])
         #expect(settings.autoChange == .off)
         #expect(settings.videoQuality == .uhd4K)
         #expect(settings.pauseVideoOnBattery)
@@ -103,5 +103,17 @@ import Testing
         #expect(AutoChangeInterval.hourly.isDue(lastChange: now.addingTimeInterval(-60 * 60), now: now))
         #expect(AutoChangeInterval.daily.seconds == 86_400)
         #expect(AutoChangeInterval.off.seconds == nil)
+    }
+
+    // Settings saved before a source existed get it switched on; a source the
+    // user turned off stays off.
+    @Test func newSourcesStartEnabledOnce() throws {
+        let old = #"{"enabledSources":["reddit","bing"]}"#
+        var settings = try JSONDecoder().decode(AppSettings.self, from: Data(old.utf8))
+        #expect(settings.enabledSources == [.reddit, .bing, .apple, .originals])
+
+        settings.enabledSources.remove(.apple)
+        let reloaded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(reloaded.enabledSources == [.reddit, .bing, .originals])
     }
 }

@@ -6,6 +6,7 @@ public struct PlaybackConditions: Equatable, Sendable {
     public var screenLocked: Bool
     public var sessionActive: Bool
     public var onBattery: Bool
+    public var lowPowerMode: Bool
     public var desktopVisible: Bool
     public var userPaused: Bool
 
@@ -14,6 +15,7 @@ public struct PlaybackConditions: Equatable, Sendable {
         screenLocked: Bool = false,
         sessionActive: Bool = true,
         onBattery: Bool = false,
+        lowPowerMode: Bool = false,
         desktopVisible: Bool = true,
         userPaused: Bool = false
     ) {
@@ -21,6 +23,7 @@ public struct PlaybackConditions: Equatable, Sendable {
         self.screenLocked = screenLocked
         self.sessionActive = sessionActive
         self.onBattery = onBattery
+        self.lowPowerMode = lowPowerMode
         self.desktopVisible = desktopVisible
         self.userPaused = userPaused
     }
@@ -43,7 +46,7 @@ public enum PlaybackPolicy {
         if conditions.screensAsleep || conditions.screenLocked || !conditions.sessionActive || conditions.userPaused {
             return false
         }
-        if preferences.pauseOnBattery, conditions.onBattery { return false }
+        if preferences.pauseOnBattery, conditions.onBattery || conditions.lowPowerMode { return false }
         if preferences.pauseWhenCovered, !conditions.desktopVisible { return false }
         return true
     }

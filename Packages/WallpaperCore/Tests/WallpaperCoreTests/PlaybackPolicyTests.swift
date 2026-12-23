@@ -27,4 +27,10 @@ import Testing
         #expect(!PlaybackPolicy.shouldPlay(covered, pauseBoth))
         #expect(PlaybackPolicy.shouldPlay(covered, pauseNeither))
     }
+
+    @Test func lowPowerModeCountsAsBattery() {
+        let conditions = PlaybackConditions(lowPowerMode: true)
+        #expect(!PlaybackPolicy.shouldPlay(conditions, PlaybackPreferences()))
+        #expect(PlaybackPolicy.shouldPlay(conditions, PlaybackPreferences(pauseOnBattery: false)))
+    }
 }

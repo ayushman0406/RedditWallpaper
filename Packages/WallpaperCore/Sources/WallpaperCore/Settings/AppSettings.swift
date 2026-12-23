@@ -61,9 +61,14 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var selectedInterestIDs: [String] = []
     public var customInterests: [Interest] = []
     public var kindPreference: KindPreference = .both
-    public var enabledSources: Set<SourceID> = [.reddit, .wallhaven, .pexels, .bing]
+    public var enabledSources: Set<SourceID> = AppSettings.defaultSources
+    /// Sources this file has seen, so one added by an update starts enabled
+    /// without turning a disabled one back on.
+    public var knownSources: Set<SourceID> = AppSettings.defaultSources
     public var autoChange: AutoChangeInterval = .off
     public var autoChangeKind: MediaKind = .photo
+    /// Rotate through favorites instead of finding something new.
+    public var autoChangeFromFavorites = false
     public var lastAutoChange: Date? = nil
     public var pauseVideoOnBattery = true
     public var pauseVideoWhenCovered = true
@@ -72,9 +77,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var showLibraryOnLaunch = true
     public var activeLiveWallpaper: Wallpaper? = nil
 
+    public static let defaultSources: Set<SourceID> = [.reddit, .wallhaven, .pexels, .bing, .apple, .originals]
+    static let sourcesBeforeTracking: Set<SourceID> = [.reddit, .wallhaven, .pexels, .bing]
+
     public init() {}
 
     enum CodingKeys: String, CodingKey {
+        case knownSources, autoChangeFromFavorites
         case hasCompletedOnboarding, selectedInterestIDs, customInterests, kindPreference, enabledSources
         case autoChange, autoChangeKind, lastAutoChange, pauseVideoOnBattery, pauseVideoWhenCovered
         case videoQuality, lockScreenVideoEnabled, showLibraryOnLaunch, activeLiveWallpaper
@@ -90,9 +99,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
         selectedInterestIDs = value(.selectedInterestIDs, defaults.selectedInterestIDs)
         customInterests = value(.customInterests, defaults.customInterests)
         kindPreference = value(.kindPreference, defaults.kindPreference)
-        enabledSources = value(.enabledSources, defaults.enabledSources)
+        if let saved = (try? container.decodeIfPresent(Set<SourceID>.self, forKey: .enabledSources)) ?? nil {
+            let known = value(.knownSources, Self.sourcesBeforeTracking)
+            enabledSources = saved.union(Self.defaultSources.subtracting(known))
+        }
         autoChange = value(.autoChange, defaults.autoChange)
         autoChangeKind = value(.autoChangeKind, defaults.autoChangeKind)
+        autoChangeFromFavorites = value(.autoChangeFromFavorites, defaults.autoChangeFromFavorites)
         lastAutoChange = (try? container.decodeIfPresent(Date.self, forKey: .lastAutoChange)) ?? nil
         pauseVideoOnBattery = value(.pauseVideoOnBattery, defaults.pauseVideoOnBattery)
         pauseVideoWhenCovered = value(.pauseVideoWhenCovered, defaults.pauseVideoWhenCovered)

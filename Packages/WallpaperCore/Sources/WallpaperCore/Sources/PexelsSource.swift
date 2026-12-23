@@ -124,7 +124,8 @@ public struct PexelsSource: WallpaperSource {
                     title: title, author: video.user?.name,
                     thumbnailURL: video.image.flatMap(URL.init(string:)) ?? file.link,
                     mediaURL: file.link, pageURL: page,
-                    width: file.width, height: file.height, duration: video.duration)
+                    width: file.width, height: file.height, duration: video.duration,
+                    previewURL: Self.bestVideoFile(video.videoFiles, maxWidth: 1280)?.link)
             }
         }
     }

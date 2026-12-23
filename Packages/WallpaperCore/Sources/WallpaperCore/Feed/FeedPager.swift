@@ -54,12 +54,26 @@ public struct FeedPager: Sendable {
     /// Adds a finished page, unless a newer `reset()` happened since.
     public mutating func finish(_ result: FeedPage, generation: Int) {
         guard generation == self.generation else { return }
+        // A later page that only failed can be tried again; page 1 is
+        // retried with Refresh.
+        if page > 1, result.items.isEmpty, !result.errors.isEmpty {
+            page -= 1
+            errors = result.errors
+            isLoading = false
+            return
+        }
         let known = Set(items.map(\.id))
         items.append(contentsOf: result.items.filter { !known.contains($0.id) })
         errors = result.errors
         isExhausted = result.isExhausted
         isLoading = false
         hasLoaded = true
+    }
+
+    /// True when everything so far was filtered out (hidden, too small) but
+    /// there are more pages, so the view should keep going a little.
+    public var shouldKeepLooking: Bool {
+        hasLoaded && !isLoading && !isExhausted && items.isEmpty && errors.isEmpty && page < 4
     }
 
     /// Drops an item from the visible list (after "Hide").

@@ -12,6 +12,8 @@ public struct FeedRequest: Sendable, Hashable {
     public var seed: String
     public var excludedIDs: Set<String>
     public var enabledSources: Set<SourceID>
+    /// Items to mix into page 1 as they are, such as imported videos.
+    public var extras: [Wallpaper]
 
     public init(
         scopes: [SourceQuery.Scope],
@@ -22,7 +24,8 @@ public struct FeedRequest: Sendable, Hashable {
         minHeight: Int = 1080,
         seed: String = "w4llp4",
         excludedIDs: Set<String> = [],
-        enabledSources: Set<SourceID> = Set(SourceID.allCases)
+        enabledSources: Set<SourceID> = Set(SourceID.allCases),
+        extras: [Wallpaper] = []
     ) {
         self.scopes = scopes
         self.kind = kind
@@ -33,6 +36,7 @@ public struct FeedRequest: Sendable, Hashable {
         self.seed = seed
         self.excludedIDs = excludedIDs
         self.enabledSources = enabledSources
+        self.extras = extras
     }
 }
 
@@ -55,9 +59,12 @@ public struct FeedPage: Sendable {
 public struct FeedService: Sendable {
     let sources: [any WallpaperSource]
     let client: any HTTPClient
+    /// Wallpapers already on this Mac that answer like a source on page 1.
+    let bundled: [Wallpaper]
 
-    public init(sources: [any WallpaperSource], client: any HTTPClient) {
+    public init(sources: [any WallpaperSource], client: any HTTPClient, bundled: [Wallpaper] = []) {
         self.sources = sources
+        self.bundled = bundled
         self.client = client
     }
 
@@ -78,9 +85,9 @@ public struct FeedService: Sendable {
                 jobs.append(Job(index: jobs.count, scopeIndex: scopeIndex, source: source, query: query))
             }
         }
-        guard !jobs.isEmpty else { return FeedPage(items: [], errors: [], isExhausted: true) }
 
-        let client = self.client
+        // Several interests can need the same file (Apple's list); fetch it once.
+        let client = CoalescingClient(base: self.client)
         var results = [Result<[Wallpaper], SourceError>?](repeating: nil, count: jobs.count)
         await withTaskGroup(of: (Int, Result<[Wallpaper], SourceError>).self) { group in
             for job in jobs {
@@ -111,6 +118,19 @@ public struct FeedService: Sendable {
             }
         }
 
+        if request.page == 1 {
+            for (index, scope) in request.scopes.enumerated() {
+                let matching = bundled.filter {
+                    $0.kind == request.kind && request.enabledSources.contains($0.source) && $0.matches(scope)
+                }
+                guard !matching.isEmpty else { continue }
+                // Bundled loops lead the live feed; stills blend in after the web.
+                listsByScope[index].insert(matching, at: request.kind == .video ? 0 : listsByScope[index].count)
+            }
+            let extras = request.extras.filter { $0.kind == request.kind }
+            if !extras.isEmpty { listsByScope.append([extras]) }
+        }
+
         // One "You're offline." is enough, however many interests hit it.
         var seenMessages: Set<String> = []
         errors = errors.filter { seenMessages.insert($0.message).inserted }
@@ -124,7 +144,7 @@ public struct FeedService: Sendable {
         if request.sort == .random {
             items = items.seededShuffle(seed: "\(request.seed)-\(request.page)")
         }
-        return FeedPage(items: items, errors: errors, isExhausted: !gotAnything)
+        return FeedPage(items: items, errors: errors, isExhausted: !gotAnything || jobs.isEmpty)
     }
 
     /// Round-robin merge: first of each list, then second of each, …

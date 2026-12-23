@@ -9,6 +9,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "WallpaperCore"),
+        // Reports whether each online source still answers.
+        .executableTarget(name: "source-check", dependencies: ["WallpaperCore"]),
         .testTarget(
             name: "WallpaperCoreTests",
             dependencies: ["WallpaperCore"],

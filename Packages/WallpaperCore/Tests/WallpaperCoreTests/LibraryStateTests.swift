@@ -56,4 +56,16 @@ import Testing
         let store = LibraryFileStore(fileURL: URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)/library.json"))
         #expect(store.load() == LibraryState())
     }
+
+    @Test func oneUnreadableEntryKeepsTheRest() throws {
+        var state = LibraryState()
+        state.toggleFavorite(wallpaper("a"))
+        state.toggleFavorite(wallpaper("b"))
+        let text = String(decoding: try JSONEncoder().encode(state), as: UTF8.self)
+        // As if a newer version had saved a source this one doesn't know.
+        let range = try #require(text.range(of: "\"source\":\"wallhaven\""))
+        let edited = text.replacingCharacters(in: range, with: "\"source\":\"future\"")
+        let loaded = try JSONDecoder().decode(LibraryState.self, from: Data(edited.utf8))
+        #expect(loaded.favorites.count == 1)
+    }
 }

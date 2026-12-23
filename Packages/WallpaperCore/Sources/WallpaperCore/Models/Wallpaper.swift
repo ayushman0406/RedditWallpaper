@@ -10,6 +10,9 @@ public enum SourceID: String, Codable, Sendable, CaseIterable, Hashable {
     case wallhaven
     case pexels
     case bing
+    case apple
+    /// Drawn for this app and shipped inside it.
+    case originals
     case local
 
     public var displayName: String {
@@ -18,6 +21,8 @@ public enum SourceID: String, Codable, Sendable, CaseIterable, Hashable {
         case .wallhaven: "Wallhaven"
         case .pexels: "Pexels"
         case .bing: "Bing"
+        case .apple: "Apple Aerials"
+        case .originals: "Originals"
         case .local: "My Files"
         }
     }
@@ -45,6 +50,8 @@ public struct Wallpaper: Codable, Hashable, Sendable, Identifiable {
     public var duration: Double?
     /// The interests that produced this wallpaper in a feed.
     public var interestIDs: [String]
+    /// A smaller version of a video, for previews in the app.
+    public var previewURL: URL?
 
     public init(
         id: String,
@@ -60,7 +67,8 @@ public struct Wallpaper: Codable, Hashable, Sendable, Identifiable {
         score: Int? = nil,
         createdAt: Date? = nil,
         duration: Double? = nil,
-        interestIDs: [String] = []
+        interestIDs: [String] = [],
+        previewURL: URL? = nil
     ) {
         self.id = id
         self.source = source
@@ -76,6 +84,7 @@ public struct Wallpaper: Codable, Hashable, Sendable, Identifiable {
         self.createdAt = createdAt
         self.duration = duration
         self.interestIDs = interestIDs
+        self.previewURL = previewURL
     }
 
     public var aspectRatio: Double? {
