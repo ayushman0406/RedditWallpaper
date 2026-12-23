@@ -8,7 +8,7 @@ public enum AerialManifestEditor {
     public static let assetID = "5F0A1C2E-7B3D-4E8A-9C1F-0A11F1E00001"
     public static let categoryID = "5F0A1C2E-7B3D-4E8A-9C1F-0A11F1E000C1"
     public static let subcategoryID = "5F0A1C2E-7B3D-4E8A-9C1F-0A11F1E000C2"
-    static let categoryName = "RedditWallpaper"
+    static let categoryName = "Wallpapers for Mac"
 
     public static func registering(
         title: String, movieURL: URL, previewURL: URL, in manifest: [String: Any]?

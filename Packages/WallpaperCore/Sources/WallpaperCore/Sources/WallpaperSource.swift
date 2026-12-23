@@ -134,7 +134,7 @@ enum RequestBuilder {
 
     static func request(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
-        request.setValue("RedditWallpaper/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("WallpapersForMac/2.0", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 20
         return request
     }

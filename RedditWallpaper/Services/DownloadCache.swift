@@ -44,7 +44,7 @@ final class DownloadCache {
 
     private func download(_ wallpaper: Wallpaper, to destination: URL, progress: ((Double) -> Void)?) async throws -> URL {
         var request = URLRequest(url: wallpaper.mediaURL)
-        request.setValue("RedditWallpaper/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("WallpapersForMac/2.0", forHTTPHeaderField: "User-Agent")
         let delegate = progress.map { DownloadProgressDelegate(onProgress: $0) }
         let (temporary, response) = try await session.download(for: request, delegate: delegate)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {

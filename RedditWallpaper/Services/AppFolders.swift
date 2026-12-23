@@ -9,6 +9,7 @@ enum AppFolders {
         #endif
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
+        // The app's first name; changing it would lose everyone's library.
         return base.appendingPathComponent("RedditWallpaper", isDirectory: true)
     }()
 

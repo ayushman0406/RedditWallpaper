@@ -3,7 +3,7 @@ import AppKit
 import Foundation
 import WallpaperCore
 
-/// Development only: `RedditWallpaper -tour <folder>` walks through every
+/// Development only: `WallpapersForMac -tour <folder>` walks through every
 /// screen, saves a picture of each and checks that wallpapers really change.
 /// CI runs it, so a broken screen shows up before anyone installs the app.
 /// Add `-tour-live` to use the real online sources.
@@ -37,6 +37,9 @@ final class TourRunner {
         model.settings.pauseVideoWhenCovered = false
         if !Tour.isLive { model.settings.enabledSources = [.originals] }
         check("originals are in the app", model.originals.wallpapers.count == OriginalsCatalog.entries.count * 2)
+        check("the app has its name", Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Wallpapers for Mac")
+        // The id keeps everyone's settings; it must survive a rename.
+        check("the app kept its id", Bundle.main.bundleIdentifier == "com.kayushman.RedditWallpaper")
         let router = coordinator.router
 
         coordinator.showOnboarding()
