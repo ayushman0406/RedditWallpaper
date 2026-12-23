@@ -30,8 +30,8 @@ jobs:
           for f in tour/*.png; do
             sips -s format jpeg -s formatOptions 82 -Z 1600 "$f" --out "docs/images/tour/$(basename "${f%.png}").jpg" > /dev/null
           done
-          cp tour/06-library-live.png docs/images/library.png
-          cp tour/06-library-live.png site/media/library.png
+          cp tour/06-library-live-dark.png docs/images/library.png
+          cp tour/06-library-live-dark.png site/media/library.png
           cp tour/31-popover-live.png site/media/popover.png
       - name: Commit
         run: |

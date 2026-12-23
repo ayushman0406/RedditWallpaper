@@ -54,6 +54,8 @@ final class TourRunner {
         await shoot("library", "05-library-photos", settle: Tour.isLive ? 12 : 2)
         router.libraryKind = .video
         await shoot("library", "06-library-live", settle: Tour.isLive ? 12 : 2)
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        await shoot("library", "06-library-live-dark", settle: 1.5)
         for (collection, name) in collections() {
             router.librarySelection = collection
             await shoot("library", name, settle: Tour.isLive ? 9 : 1.5)
@@ -65,13 +67,17 @@ final class TourRunner {
             await shoot("library", "14-detail", settle: 2.5, sheet: true)
             router.libraryDetail = nil
         }
+        NSApp.appearance = NSAppearance(named: .aqua)
         for tab in SettingsTab.allCases {
             coordinator.showSettings(tab: tab)
             await shoot("settings", "20-settings-\(tab.rawValue)", settle: 1)
         }
         coordinator.closeAllWindows()
 
-        for (kind, name) in [(MediaKind.photo, "30-popover-photos"), (.video, "31-popover-live")] {
+        for (kind, name, look) in [
+            (MediaKind.photo, "30-popover-photos", NSAppearance.Name.aqua), (.video, "31-popover-live", .darkAqua),
+        ] {
+            NSApp.appearance = NSAppearance(named: look)
             router.popoverKind = kind
             delegate?.togglePopover(nil)
             await pause(Tour.isLive ? 12 : 2)
@@ -137,8 +143,11 @@ final class TourRunner {
     // MARK: - Pictures
 
     private func shoot(_ windowName: String, _ name: String, settle: Double, sheet: Bool = false) async {
-        await pause(settle)
+        // Active windows have colored buttons and full-strength text.
+        NSApp.activate(ignoringOtherApps: true)
         let window = coordinator.window(for: windowName)
+        window?.makeKeyAndOrderFront(nil)
+        await pause(settle)
         await capture(sheet ? window?.attachedSheet ?? window : window, name)
     }
 
