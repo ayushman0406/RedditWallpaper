@@ -4,7 +4,11 @@
 
 A free Mac menu bar app that finds photo and live (moving) wallpapers for the things you love: football, cars, surfing, bikes, superheroes, One Piece, or anything you type.
 
+![A car drives across the desktop, behind the Dock](docs/images/desktop.jpg)
+
 ![The Library window](docs/images/library.png)
+
+*Real pictures of the app, taken by its own [tour](docs/images/tour) on macOS 26.*
 
 ## Get it
 
