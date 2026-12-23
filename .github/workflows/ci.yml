@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: build-and-test
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Test WallpaperCore
+        run: |
+          set +e
+          swift test --package-path Packages/WallpaperCore > core-tests.log 2>&1
+          status=$?
+          grep -nE "error:|✘|failed|Fatal" core-tests.log | head -200
+          tail -n 5 core-tests.log
+          exit $status
+
+      # Informational: a website being down shouldn't fail a code change.
+      - name: Check the online sources
+        if: success() || failure()
+        continue-on-error: true
+        run: swift run --package-path Packages/WallpaperCore source-check 2>&1 | grep -v "^\[" | tail -n 120
+
+      # Runs even when the tests fail, so one run reports both results.
+      - name: Build app
+        if: success() || failure()
+        run: |
+          set +e
+          xcodebuild -project RedditWallpaper.xcodeproj -scheme RedditWallpaper -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          status=$?
+          grep -E "(error|warning): " build.log | sort -u | head -200
+          tail -n 3 build.log
+          exit $status
+
+      # Launches the real app and photographs every screen.
+      - name: Tour the app
+        run: |
+          APP=build/Build/Products/Debug/RedditWallpaper.app
+          codesign --force --deep --sign - "$APP"
+          run() { perl -e 'alarm 300; exec @ARGV' "$APP/Contents/MacOS/RedditWallpaper" "$@" 2>&1 | tee tour.log | grep -a TOUR; grep -q "TOUR 0 failed" tour.log; }
+          run -tour "$PWD/tour"
+          rm -rf tour/AppData
+
+      # The same walk with the real websites, which may be down.
+      - name: Tour with the online sources
+        continue-on-error: true
+        run: |
+          perl -e 'alarm 300; exec @ARGV' build/Build/Products/Debug/RedditWallpaper.app/Contents/MacOS/RedditWallpaper \
+            -tour "$PWD/tour-live" -tour-live 2>&1 | grep -a TOUR
+          rm -rf tour-live/AppData
+
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: tour
+          path: |
+            tour/*.png
+            tour-live/*.png
+
+      - name: Package the app
+        if: success() || failure()
+        run: scripts/package.sh
+
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: RedditWallpaper-dmg
+          path: dist/RedditWallpaper.dmg
