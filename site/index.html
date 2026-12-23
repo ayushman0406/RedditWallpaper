@@ -28,7 +28,7 @@ p { max-width: 62ch; text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 8px; }
 
 /* The page is the desktop. */
-.desktop { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; isolation: isolate; }
+.desktop { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; isolation: isolate; }
 .wall { position: absolute; inset: 0; z-index: -2; background: var(--night); }
 .wall video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s; }
 .wall video.on { opacity: 1; }
@@ -102,7 +102,7 @@ footer { padding: 40px var(--gutter) 56px; font-size: 15px; display: grid; gap: 
     <p>Tell this little Mac app what you love. It finds photos and moving wallpapers to match, and keeps them one click away in your menu bar.</p>
     <div class="cta">
       <a class="button" href="https://github.com/ayushman0406/RedditWallpaper/releases/latest/download/RedditWallpaper.dmg">Download for Mac</a>
-      <span class="fine">Free and open source. Needs macOS 26.</span>
+      <span class="fine">Free. Needs macOS 26 or later.</span>
     </div>
   </header>
 

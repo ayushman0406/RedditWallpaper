@@ -5,16 +5,12 @@ import Foundation
 /// space, with no key.
 public struct AppleAerialsSource: WallpaperSource {
     public let id = SourceID.apple
-    public static let manifestURL = URL(string: "https://sylvan.apple.com/Aerials/resources-16.tar")!
+    public static let manifestURL = URL(string: "https://sylvan.apple.com/Aerials/resources-atv-23J-2.tar")!
 
     private let maxVideoWidth: Int
-    private let previewImages: [String: URL]
 
-    /// `previewImages` maps asset ids to stills when the manifest has none
-    /// (macOS keeps them in its own copy).
-    public init(maxVideoWidth: Int = 3840, previewImages: [String: URL] = [:]) {
+    public init(maxVideoWidth: Int = 3840) {
         self.maxVideoWidth = maxVideoWidth
-        self.previewImages = previewImages
     }
 
     public func supports(_ query: SourceQuery) -> Bool {
@@ -52,7 +48,7 @@ public struct AppleAerialsSource: WallpaperSource {
             let wallpaper = Wallpaper(
                 id: "apple:\(asset.id)", source: .apple, kind: .video,
                 title: number > 1 ? "\(asset.label) \(number)" : asset.label, author: "Apple",
-                thumbnailURL: asset.previewImage ?? previewImages[asset.id] ?? asset.video(maxWidth: 1920)?.url ?? media.url,
+                thumbnailURL: asset.previewImage ?? asset.video(maxWidth: 1920)?.url ?? media.url,
                 mediaURL: media.url, width: media.width, height: media.width * 9 / 16,
                 interestIDs: topic.interestIDs, previewURL: asset.video(maxWidth: 1920)?.url)
             if wallpaper.matches(query.scope) { result.append(wallpaper) }

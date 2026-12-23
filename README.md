@@ -1,37 +1,45 @@
-# Reddit Wallpaper for macOS
+<p align="center"><img src="site/media/icon.png" width="128" alt=""></p>
 
-A menu bar app that finds wallpapers for the things you love — football, cars, surfing, bikes, superheroes, One Piece, or anything you type — and sets them with one click. Photos and live (video) wallpapers, from several sources, with a full Library window when you want to browse.
+# RedditWallpaper
+
+A free Mac menu bar app that finds photo and live (moving) wallpapers for the things you love: football, cars, surfing, bikes, superheroes, One Piece, or anything you type.
+
+![The Library window](docs/images/library.png)
+
+## Get it
+
+**Download:** every build makes a disk image. Open the newest green run on the [Actions page](https://github.com/ayushman0406/RedditWallpaper/actions/workflows/ci.yml), and download **RedditWallpaper-dmg** at the bottom. Once a version is released it's also on the [Releases page](https://github.com/ayushman0406/RedditWallpaper/releases).
+
+Drag the app to Applications and open it. The app isn't signed with a paid Apple certificate yet, so the first time macOS says it can't check it: go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+**Or build it:** open `RedditWallpaper.xcodeproj` in Xcode 26 and press ⌘R.
+
+Needs macOS 26 (Tahoe) or later.
 
 ## What it does
 
-- **Interests first.** On first launch you pick what you're into (14 presets plus your own, like "Porsche 911" or "Real Madrid"). Change them anytime in Settings or from the Library sidebar.
-- **Menu bar popover.** A fresh mix from your interests. Filter by interest, switch between Photos and Live, shuffle, or set one with a click.
-- **Library window.** Open it from the popover, by launching the app again, or with ⇧⌘L. Browse For You, Today on Bing, Reddit Picks, each interest, Favorites, History and My Videos. Sort by Top, New or Random, search everything, and open any wallpaper for a big preview and credits.
-- **Live wallpapers.** Looping videos play behind your desktop icons on every screen. They're always muted, never keep your Mac awake, and pause when the screen is off or locked. They can also pause on battery and when windows cover the desktop.
-- **Your own videos.** Import .mp4/.mov files (for example car loops from MotionBGs) and use them as live wallpapers.
-- **Auto-change.** Every 15 minutes, hour, 3 hours or day, from your interests. A change that was due while the Mac slept happens on wake.
-- **Lock screen.** See below.
-- **Favorites, history and hide.** Heart what you like; hide what you never want to see again.
+- **Live wallpapers with no setup.** Ten original 4K loops come with the app (a car at night, a surfer, a stadium, a ship and more), and Apple's own aerials are one click away. They play behind your icons on every display, crossfade when you change them, and pause when the screen sleeps or locks. They can also pause on battery, in Low Power Mode, and when windows cover the desktop.
+- **Your interests.** Pick from 14, or type your own like "Porsche 911". Change them anytime.
+- **Menu bar.** Click for a fresh mix. Right-click for Next Photo, Next Live Wallpaper, Pause and Favorite.
+- **Library.** Everything sorted by interest and source, with search, sorting, favorites, history and big previews. Rest the pointer on a live wallpaper to see it move.
+- **Auto-change** from every 15 minutes to every day, from your interests or your favorites.
+- **Your own videos.** Import .mp4 or .mov files.
+- **Shortcuts.** "Next Wallpaper" and "Pause or Play Live Wallpaper" work in Shortcuts and Spotlight.
+
+⌘Q closes the windows and leaves the app in the menu bar, so your wallpaper keeps running. ⌥⌘Q quits.
 
 ## Where wallpapers come from
 
-| Source | What it's good for | Setup |
-|---|---|---|
-| [Wallhaven](https://wallhaven.cc) | High-resolution art, anime (One Piece), superheroes, cars | None (safe-for-work only) |
-| Reddit, via [meme-api.com](https://meme-api.com) | Popular posts from wallpaper subreddits | None |
-| [Bing](https://www.bing.com) | Photo of the day in 4K | None |
-| [Pexels](https://www.pexels.com) | Real photos and **4K videos** of cars, surfing, football, bikes… | Free API key |
+| Source | Photos | Live | Setup |
+|---|---|---|---|
+| Originals, drawn for this app | ✓ | ✓ | None, works offline |
+| Apple's aerials (landscapes, cities, sea, Earth) | | ✓ | None |
+| [Wallhaven](https://wallhaven.cc), safe-for-work only | ✓ | | None |
+| Reddit, through [meme-api.com](https://meme-api.com) | ✓ | | None |
+| [Bing](https://www.bing.com) photo of the day | ✓ | | None |
+| [Pexels](https://www.pexels.com) | ✓ | ✓ | [Free API key](https://www.pexels.com/api/), kept in your keychain |
 
-Every wallpaper shows its source and author and links to the original page. Photos and videos belong to their creators. Pexels content is free to use with credit; the rest is shared by its uploaders, so treat it as personal wallpaper only.
-
-Reddit closed its free API to new apps in 2026. This app reaches Reddit through meme-api.com, so if that service goes down, the other sources keep working.
-
-### Getting a Pexels key
-
-1. Sign in at [pexels.com/api](https://www.pexels.com/api/) and copy your key (it's free and instant).
-2. Paste it in onboarding, or in **Settings → Sources**. It's stored in your keychain.
-
-The free key allows 200 requests per hour, which is plenty for one person.
+Apart from the originals, wallpapers belong to the people who made them. The app links each one to its source; treat them as personal wallpaper.
 
 ## Lock screen
 
@@ -50,50 +58,47 @@ How the experimental mode works: macOS has no official API for this. The app con
 
 The technique comes from [Mural](https://github.com/da-the-dev/mural) (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Requirements
-
-- macOS 26 (Tahoe) or later
-- Xcode 26 or later to build
-
-## Build and run
-
-1. Clone the repository and open `RedditWallpaper.xcodeproj`.
-2. Choose the **RedditWallpaper** scheme and press ⌘R.
-3. The welcome window opens on first launch; afterwards the app lives in the menu bar.
-
-Notes:
-
-- The App Sandbox is off, because the lock-screen feature writes to Apple's wallpaper settings and restarts `WallpaperAgent`. That also means the app can't go on the Mac App Store.
-- With "Sign to Run Locally", every rebuild has a new signature, so macOS may ask once per build to let the app read its Pexels key from the keychain. Click **Always Allow**.
-
-## Project layout
+## For developers
 
 ```
-Packages/WallpaperCore/   Logic with unit tests: sources, interests, feed mixing,
-                          settings, playback rules, lock-screen file editing
-RedditWallpaper/App/      App model, feed paging, windows, app delegate
-RedditWallpaper/Services/ Downloads, stills, live wallpaper engine, auto-change,
-                          keychain, lock screen
-RedditWallpaper/Views/    Menu bar popover, Library, onboarding, settings
+Packages/WallpaperCore/   Logic with unit tests: sources, interests, feeds,
+                          settings, playback rules, lock-screen file edits
+RedditWallpaper/          The app: AppKit menu bar item and windows, SwiftUI
+                          views, AVFoundation video engine
+RedditWallpaper/Media/    The original wallpapers
+Art/                      The code that draws them, and the icon
+site/                     The website
+scripts/package.sh        Builds dist/RedditWallpaper.dmg
 ```
-
-## Tests and CI
 
 ```bash
 swift test --package-path Packages/WallpaperCore
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the package tests and builds the app on a macOS 26 runner for every push.
+Check that every online source still answers:
 
-## Sharing it on your website
+```bash
+swift run --package-path Packages/WallpaperCore source-check
+```
 
-To let other people download it without security warnings:
+On each pull request, GitHub Actions runs the tests, then launches the real app and walks through it: every screen is photographed (the **tour** download) and real wallpapers are set and checked. You can run the same walk on your Mac with a Debug build and `-tour <folder>`; it uses its own settings, but it does change your wallpaper.
 
-1. Join the Apple Developer Program and sign with a **Developer ID Application** certificate (Hardened Runtime is already on).
-2. Notarize the app with `xcrun notarytool` and staple the ticket.
-3. Ship it as a DMG. [Sparkle](https://sparkle-project.org) is the usual way to add auto-updates.
-4. Let each user add their own Pexels key (as now), or put a small proxy in front of Pexels. A key built into the app would be shared by everyone and hit the rate limit quickly.
+The App Sandbox is off because the lock-screen feature edits Apple's wallpaper settings, so the app can't go on the Mac App Store. When you build in Xcode, macOS may ask after each build to let the app read your Pexels key; click **Always Allow**.
 
-## Built with
+## Share it
 
-Swift, SwiftUI, AppKit and AVFoundation. No third-party dependencies.
+**Release a version:** push a tag, and the Release workflow builds the disk image and publishes it.
+
+```bash
+git tag v2.0 && git push origin v2.0
+```
+
+**Put the website online:** in the repository's Settings → Pages, choose **GitHub Actions** as the source, then run the **Website** workflow from the Actions tab. Its Download button points at the latest release, so release a version first.
+
+**Remove the "can't check it" warning:** join the Apple Developer Program, create a Developer ID Application certificate, and add these repository secrets. The Release workflow then signs and notarizes by itself.
+
+| Secret | What it is |
+|---|---|
+| `DEVELOPER_ID_CERTIFICATE_P12_BASE64` | The certificate exported as .p12, then base64-encoded |
+| `DEVELOPER_ID_CERTIFICATE_PASSWORD` | The .p12 password |
+| `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD` | Your Apple ID, team ID and an app-specific password |

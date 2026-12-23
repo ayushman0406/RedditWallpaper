@@ -38,8 +38,11 @@ final class DownloadCache {
         return try await task.value
     }
 
-    private func download(_ wallpaper: Wallpaper, to destination: URL, progress: ((Double) -> Void)?) async throws -> URL {
+    func cancelDownloads() {
+        for task in downloads.values { task.cancel() }
+    }
 
+    private func download(_ wallpaper: Wallpaper, to destination: URL, progress: ((Double) -> Void)?) async throws -> URL {
         var request = URLRequest(url: wallpaper.mediaURL)
         request.setValue("RedditWallpaper/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
         let delegate = progress.map { DownloadProgressDelegate(onProgress: $0) }

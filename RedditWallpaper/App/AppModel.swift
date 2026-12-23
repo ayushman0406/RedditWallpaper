@@ -37,6 +37,7 @@ final class AppModel {
     @ObservationIgnored let originals = OriginalsCatalog(directory: AppFolders.originals)
     @ObservationIgnored private let client = URLSessionHTTPClient()
     @ObservationIgnored private var autoChanger: AutoChanger? = nil
+    @ObservationIgnored private var applying: Task<Bool, Never>? = nil
 
     init() {
         let root = AppFolders.root
@@ -117,6 +118,20 @@ final class AppModel {
     @discardableResult
     func apply(_ wallpaper: Wallpaper) async -> Bool {
         guard busyID == nil else { return false }
+        let task = Task { await performApply(wallpaper) }
+        applying = task
+        defer { applying = nil }
+        return await task.value
+    }
+
+    /// Stops the download in progress; the current wallpaper stays.
+    func cancelApply() {
+        applying?.cancel()
+        photoCache.cancelDownloads()
+        videoCache.cancelDownloads()
+    }
+
+    private func performApply(_ wallpaper: Wallpaper) async -> Bool {
         busyID = wallpaper.id
         downloadProgress = nil
         lastError = nil
@@ -146,6 +161,8 @@ final class AppModel {
             activeWallpaper = wallpaper
             library.recordApplied(wallpaper)
             return true
+        } catch where Task.isCancelled || (error as? URLError)?.code == .cancelled {
+            return false
         } catch {
             lastError = "Couldn't set “\(wallpaper.title)”: \(error.localizedDescription)"
             return false

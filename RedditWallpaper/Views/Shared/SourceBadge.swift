@@ -69,6 +69,11 @@ struct SetWallpaperButton: View {
                 } else {
                     Text("Setting…")
                 }
+                Button { model.cancelApply() } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Cancel the download")
+                    .accessibilityLabel("Cancel the download")
             }
             .font(large ? .body : .caption.weight(.semibold))
             .padding(.horizontal, 10)
