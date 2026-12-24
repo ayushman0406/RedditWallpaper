@@ -48,9 +48,9 @@ jobs:
       # Launches the real app and photographs every screen.
       - name: Tour the app
         run: |
-          APP=build/Build/Products/Debug/RedditWallpaper.app
+          APP="build/Build/Products/Debug/Wallpapers for Mac.app"
           codesign --force --deep --sign - "$APP"
-          run() { perl -e 'alarm 300; exec @ARGV' "$APP/Contents/MacOS/RedditWallpaper" "$@" 2>&1 | tee tour.log | grep -a TOUR; grep -q "TOUR 0 failed" tour.log; }
+          run() { perl -e 'alarm 300; exec @ARGV' "$APP/Contents/MacOS/WallpapersForMac" "$@" 2>&1 | tee tour.log | grep -a TOUR; grep -q "TOUR 0 failed" tour.log; }
           run -tour "$PWD/tour"
           rm -rf tour/AppData
 
@@ -58,7 +58,7 @@ jobs:
       - name: Tour with the online sources
         continue-on-error: true
         run: |
-          perl -e 'alarm 300; exec @ARGV' build/Build/Products/Debug/RedditWallpaper.app/Contents/MacOS/RedditWallpaper \
+          perl -e 'alarm 300; exec @ARGV' "build/Build/Products/Debug/Wallpapers for Mac.app/Contents/MacOS/WallpapersForMac" \
             -tour "$PWD/tour-live" -tour-live 2>&1 | grep -a TOUR
           rm -rf tour-live/AppData
 
@@ -77,5 +77,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success() || failure()
         with:
-          name: RedditWallpaper-dmg
-          path: dist/RedditWallpaper.dmg
+          name: WallpapersForMac-dmg
+          path: dist/WallpapersForMac.dmg

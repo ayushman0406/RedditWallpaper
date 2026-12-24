@@ -20,7 +20,7 @@ struct RedditWallpaperApp: App {
             CommandGroup(replacing: .appTermination) {
                 Button("Close to Menu Bar") { appDelegate.coordinator.closeAllWindows() }
                     .keyboardShortcut("q", modifiers: .command)
-                Button("Quit RedditWallpaper") { NSApp.terminate(nil) }
+                Button("Quit Wallpapers for Mac") { NSApp.terminate(nil) }
                     .keyboardShortcut("q", modifiers: [.command, .option])
             }
             CommandGroup(replacing: .newItem) {

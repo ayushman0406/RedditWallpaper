@@ -30,7 +30,7 @@ import Testing
         #expect(first?["subcategories"] as? [String] == [AerialManifestEditor.subcategoryID])
         #expect(first?["includeInShuffle"] as? Bool == false)
         #expect(categories(manifest).first?["id"] as? String == AerialManifestEditor.categoryID)
-        #expect(categories(manifest).first?["localizedNameKey"] as? String == "RedditWallpaper")
+        #expect(categories(manifest).first?["localizedNameKey"] as? String == "Wallpapers for Mac")
     }
 
     @Test func reRegisteringReplacesInsteadOfDuplicating() {

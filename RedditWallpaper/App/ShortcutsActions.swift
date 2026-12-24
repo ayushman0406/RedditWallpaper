@@ -52,7 +52,7 @@ struct ToggleLiveWallpaperIntent: AppIntent {
 struct WallpaperShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
-            intent: NextWallpaperIntent(), phrases: ["Next wallpaper in \(.applicationName)", "New \(.applicationName)"],
+            intent: NextWallpaperIntent(), phrases: ["Next wallpaper in \(.applicationName)", "New wallpaper with \(.applicationName)"],
             shortTitle: "Next Wallpaper", systemImageName: "shuffle")
         AppShortcut(
             intent: ToggleLiveWallpaperIntent(), phrases: ["Pause \(.applicationName)"],

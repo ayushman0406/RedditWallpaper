@@ -137,7 +137,7 @@ final class LockScreenService {
               !WallpaperStoreEditor.idleMatches(
                 in: store, provider: WallpaperStoreEditor.aerialsProvider, configuration: configuration)
         else { return }
-        try? register(title: AppFolders.defaults.string(forKey: titleKey) ?? "RedditWallpaper live wallpaper")
+        try? register(title: AppFolders.defaults.string(forKey: titleKey) ?? "Live wallpaper")
         try? writeIdle()
         restartWallpaperAgent()
     }

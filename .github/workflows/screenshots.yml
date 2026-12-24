@@ -21,10 +21,10 @@ jobs:
           xcodebuild -project RedditWallpaper.xcodeproj -scheme RedditWallpaper -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
             || { grep "error:" build.log | sort -u; exit 1; }
-          codesign --force --deep --sign - build/Build/Products/Debug/RedditWallpaper.app
+          codesign --force --deep --sign - "build/Build/Products/Debug/Wallpapers for Mac.app"
       - name: Tour
         run: |
-          perl -e 'alarm 300; exec @ARGV' build/Build/Products/Debug/RedditWallpaper.app/Contents/MacOS/RedditWallpaper \
+          perl -e 'alarm 300; exec @ARGV' "build/Build/Products/Debug/Wallpapers for Mac.app/Contents/MacOS/WallpapersForMac" \
             -tour "$PWD/tour" 2>&1 | grep -a TOUR
           mkdir -p docs/images/tour
           for f in tour/*.png; do

@@ -18,7 +18,7 @@ final class ImageLoader {
         let configuration = URLSessionConfiguration.default
         configuration.urlCache = URLCache(memoryCapacity: 16 << 20, diskCapacity: 300 << 20)
         configuration.requestCachePolicy = .returnCacheDataElseLoad
-        configuration.httpAdditionalHeaders = ["User-Agent": "RedditWallpaper/2.0 (macOS)"]
+        configuration.httpAdditionalHeaders = ["User-Agent": "WallpapersForMac/2.0"]
         session = URLSession(configuration: configuration)
         memory.totalCostLimit = 200 << 20
     }

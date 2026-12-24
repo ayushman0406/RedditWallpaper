@@ -87,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         add("Wallpaper Library", "square.grid.2x2", #selector(openLibrary))
         add("Settings…", "gearshape", #selector(openSettings))
         menu.addItem(.separator())
-        add("Quit RedditWallpaper", "power", #selector(quit))
+        add("Quit Wallpapers for Mac", "power", #selector(quit))
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 6), in: button)
     }
 

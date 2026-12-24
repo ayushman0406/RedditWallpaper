@@ -44,4 +44,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/RedditWallpaper.dmg --title "RedditWallpaper ${GITHUB_REF_NAME#v}" --generate-notes
+        # Publishing from the website makes the release first; then only add the file.
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "Wallpapers for Mac ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/WallpapersForMac.dmg --clobber

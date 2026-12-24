@@ -1,6 +1,6 @@
 <p align="center"><img src="site/media/icon.png" width="128" alt=""></p>
 
-# RedditWallpaper
+# Wallpapers for Mac
 
 A free Mac menu bar app that finds photo and live (moving) wallpapers for the things you love: football, cars, surfing, bikes, superheroes, One Piece, or anything you type.
 
@@ -12,7 +12,7 @@ A free Mac menu bar app that finds photo and live (moving) wallpapers for the th
 
 ## Get it
 
-**Download:** every build makes a disk image. Open the newest green run on the [Actions page](https://github.com/ayushman0406/RedditWallpaper/actions/workflows/ci.yml), and download **RedditWallpaper-dmg** at the bottom. Once a version is released it's also on the [Releases page](https://github.com/ayushman0406/RedditWallpaper/releases).
+**Download:** every build makes a disk image. Open the newest green run on the [Actions page](https://github.com/ayushman0406/RedditWallpaper/actions/workflows/ci.yml), and download **WallpapersForMac-dmg** at the bottom. Once a version is released it's also on the [Releases page](https://github.com/ayushman0406/RedditWallpaper/releases).
 
 Drag the app to Applications and open it. The app isn't signed with a paid Apple certificate yet, so the first time macOS says it can't check it: go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
@@ -67,12 +67,12 @@ The technique comes from [Mural](https://github.com/da-the-dev/mural) (MIT). See
 ```
 Packages/WallpaperCore/   Logic with unit tests: sources, interests, feeds,
                           settings, playback rules, lock-screen file edits
-RedditWallpaper/          The app: AppKit menu bar item and windows, SwiftUI
+RedditWallpaper/          The app (named after its first version): AppKit menu bar item and windows, SwiftUI
                           views, AVFoundation video engine
 RedditWallpaper/Media/    The original wallpapers
 Art/                      The code that draws them, and the icon
 site/                     The website
-scripts/package.sh        Builds dist/RedditWallpaper.dmg
+scripts/package.sh        Builds dist/WallpapersForMac.dmg
 ```
 
 ```bash
